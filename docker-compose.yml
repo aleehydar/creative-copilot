@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - copilot-data:/data   # ads, uploads and conversation checkpoints survive restarts
+    restart: unless-stopped
+
+volumes:
+  copilot-data:
