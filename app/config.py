@@ -17,10 +17,20 @@ class Settings:
     openai_base_url: str | None
     openai_model: str
     data_dir: Path
+    embedding_model: str
+    embedding_dim: int
+    min_semantic_score: float
+    max_upload_mb: int
 
     @property
     def app_db_path(self) -> str:
         return str(self.data_dir / "copilot.db")
+
+    @property
+    def uploads_dir(self) -> Path:
+        d = self.data_dir / "uploads"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
 
     @property
     def checkpoint_db_path(self) -> str:
@@ -40,6 +50,12 @@ def get_settings() -> Settings:
         openai_base_url=os.getenv("OPENAI_BASE_URL") or None,
         openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         data_dir=data_dir,
+        embedding_model=os.getenv("EMBEDDING_MODEL", "gemini-embedding-001"),
+        embedding_dim=int(os.getenv("EMBEDDING_DIM", "768")),
+        # Minimum cosine similarity for a passage to count as relevant when it has no keyword hit.
+        # Calibrate with GET /api/search?q=... on your own documents.
+        min_semantic_score=float(os.getenv("MIN_SEMANTIC_SCORE", "0.6")),
+        max_upload_mb=int(os.getenv("MAX_UPLOAD_MB", "15")),
     )
 
 

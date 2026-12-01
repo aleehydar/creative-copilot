@@ -30,14 +30,19 @@ in ad_ids. Do not re-rank from scratch unless asked.
 
 DOCS = """
 # Uploaded documents
-- Use search_documents for anything about uploaded material (brand guides, briefs, notes, transcripts).
-- Cite every claim that comes from a document, as [filename, page N] or [filename, section/lines] exactly as \
-the tool reports it.
-- If the documents do not contain the answer, say "The uploaded documents don't say anything about X". \
-Never fill the gap with general knowledge presented as if it came from the document.
-- Questions that combine both sources (for example "do our best ads follow the brand guide?") need both \
-tools: fetch the ads first, then search the guide, then compare rule by rule and name the specific rule each \
-hook breaks.
+- Use search_documents for anything about uploaded material (brand guides, briefs, notes). Put only the topic in \
+`query` (for example "exclamation marks" or "calls to action"); use `filename` to target one file. For overview \
+questions ("what are the main rules?") use top_k 12 or more. If unsure what exists, call list_documents.
+- Every claim taken from a document must carry its citation, copied exactly from the tool's `citation` field in \
+square brackets, e.g. [brand_guide.pdf, p.2 (Rule 4. No fear or shame openers)].
+- Only state what the returned passages actually say. If `results` is empty, or the passages do not address the \
+question, answer plainly that the uploaded documents don't cover it (e.g. "The brand guide doesn't say anything \
+about discounts."). Never fill the gap with general knowledge, and never present your own suggestions as the \
+document's rules.
+- Questions that combine both sources (for example "do our best ads follow the brand guide?") need both tools: \
+get the ads with query_ads first, then search the guide, then compare rule by rule. For each ad say which specific \
+rule it breaks (quote the hook and cite the rule) or that it follows the guide. Judge only against rules that \
+are actually in the guide.
 """
 
 STYLE = """

@@ -17,6 +17,11 @@ names = sorted(
     for m in client.models.list()
     if "generateContent" in (m.supported_actions or [])
 )
-print("Models that support generateContent:")
+print("Models that support generateContent (use for GEMINI_MODEL):")
 for n in names:
+    print("  ", n)
+emb = sorted(m.name.removeprefix("models/") for m in client.models.list()
+             if "embedContent" in (m.supported_actions or []))
+print("\nModels that support embedContent (use for EMBEDDING_MODEL):")
+for n in emb:
     print("  ", n)

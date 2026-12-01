@@ -29,3 +29,26 @@ Two concurrent turns on one thread would interleave messages in the checkpoint.
 
 ## D7. Rule-breaking hooks get high CTR, low conversion (seed design)
 Makes "do the top-CTR hooks follow the brand guide?" a real question: clickbait earns clicks, not buyers.
+
+## D8. Uploads: 202 + background worker + pollable status (no Celery/Redis)
+One asyncio queue, one worker, concurrency 1 (free-tier rate limits). Status (queued -> processing -> ready/failed,
+with the current stage) lives in SQLite. On startup, uploads left queued/processing by a dead process are
+re-queued and re-processed idempotently, so a restart never strands a file. Trade-off: single process; the
+upgrade path is a real queue (RQ/Celery) once there is more than one app instance.
+
+## D9. Provenance-preserving chunking
+Chunks never cross a PDF page and remember page (PDF) or line range + nearest heading (text). Lines that look
+like "Rule 4. ..." / numbered items / headings start new chunks, so each rule is its own passage and the
+citation is exact: `brand_guide.pdf, p.2 (Rule 4. No fear or shame openers)`. Scanned PDFs are rejected with a
+clear message (no OCR) rather than silently indexed as empty.
+
+## D10. Hybrid retrieval (FTS5/BM25 + Gemini embeddings, RRF) with a relevance gate
+Keyword search catches exact rule terms; embeddings catch paraphrases; Reciprocal Rank Fusion merges the two
+without calibrating scores against each other. A passage is returned only if it has a keyword hit on a
+distinctive term OR clears a cosine threshold; otherwise the tool returns "nothing relevant" so the agent can
+say "the guide doesn't mention discounts". If embeddings fail, retrieval degrades to keyword-only and says so.
+Trade-off: brute-force cosine in numpy is fine to ~100k chunks; beyond that use sqlite-vec / pgvector.
+
+## D11. User scoping comes from the run config, never from model arguments
+`user_id` travels in LangGraph's `configurable`, so the model cannot ask for another user's documents. Tested
+end-to-end through the graph, and mutation-checked (tests fail if scoping is removed).

@@ -25,6 +25,41 @@ CREATE TABLE IF NOT EXISTS ads (
 );
 CREATE INDEX IF NOT EXISTS idx_ads_launched ON ads (launched_on);
 
+CREATE TABLE IF NOT EXISTS uploads (
+    upload_id    TEXT PRIMARY KEY,
+    user_id      TEXT NOT NULL DEFAULT 'demo',
+    filename     TEXT NOT NULL,
+    stored_path  TEXT NOT NULL,
+    content_type TEXT NOT NULL CHECK (content_type IN ('pdf', 'text')),
+    size_bytes   INTEGER NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'ready', 'failed')),
+    stage        TEXT,                 -- extracting | chunking | embedding | indexing | done
+    n_pages      INTEGER,
+    n_chunks     INTEGER,
+    error        TEXT,
+    warning      TEXT,                 -- e.g. embeddings unavailable -> keyword search only
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_uploads_user ON uploads (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS chunks (
+    chunk_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    upload_id   TEXT NOT NULL,
+    user_id     TEXT NOT NULL,
+    ordinal     INTEGER NOT NULL,
+    text        TEXT NOT NULL,
+    page        INTEGER,               -- PDFs
+    line_start  INTEGER,               -- text files (and line within page for PDFs)
+    line_end    INTEGER,
+    section     TEXT,
+    embedding   BLOB                   -- float32, L2-normalised; NULL if embeddings were unavailable
+);
+CREATE INDEX IF NOT EXISTS idx_chunks_upload ON chunks (upload_id);
+CREATE INDEX IF NOT EXISTS idx_chunks_user ON chunks (user_id);
+-- keyword index; rowid = chunks.chunk_id. Porter stemming so "discounts" matches "discount".
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, tokenize = 'porter unicode61');
+
 CREATE TABLE IF NOT EXISTS conversations (
     conversation_id TEXT PRIMARY KEY,
     user_id         TEXT NOT NULL DEFAULT 'demo',
